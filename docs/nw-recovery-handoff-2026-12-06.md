@@ -31,5 +31,13 @@ Microsoft DbgEng 用匹配的内核 PDB 读取两份转储。BugCheck `0x4E (0x9
 
 本轮只读取证、离线调试和本地保存证据。CST 复跑、硬件和 BIOS 变更、驱动处理、修盘均未执行。下一项仅为用户正常完成同配置冷启动后重新读启动时间、事件和转储基线，由用户决定后续单变量动作。
 
+## 拆卡后的故障归因复核
+
+用户补充：故障前 FPGA 在第一长槽，RTX 5060 Ti 在第三长槽，目前没有外插 PCIe 卡。仓库的既往实测将第一长槽映射到 CPU 根端口 `A70D`，第三长槽映射到 Z790 根端口 `7A44`。重读 11 月以来的 113 条 WHEA 17，全部来自 `7A44`，均为已纠正、不可纠正状态为零，最后一次 12 月 3 日 17:41。这条线索归于显卡所用链路，无法从端口记录区分显卡、插槽和链路条件，也无证据将其和 12 月 4 日致命 PMC 复位等同。
+
+用与 12 月 5 日转储匹配的 PDB 读取 `IopRootDeviceNode` 和 `_DEVICE_NODE`，离线遍历 203 个节点，读取错误为零。22 个 PCI 节点中可见 UHD 770、三星 NVMe、板载网卡，未见 NVIDIA `10DE`、FPGA `10EE` 或 Mellanox `15B3` PCI 端点。节点列表代表该次崩溃时 Windows 已枚举的设备，物理位置以用户确认及历史观测为准。`igdkmdn64` 已加载，`nvlddmkm` 和 XDMA 未加载。坏页簇记录可读，所涉进程 PTE 地址在转储中不可读，无法判断是否单比特翻转。图形内存释放路径检测到了损坏，无法归因到 Intel 核显、图形驱动或内存硬件中的某一项。证据文件为 `D:\tmp\host-recovery-20261206\pfn-dump-pci-devnodes.json`。
+
+截至 11:36:29，11:25:15 的当前启动约 11 分钟，22 个现有 PCI 节点的 VEN/DEV 与转储所列集合相同，无新增目标异常事件。稳定启动前既拆了卡也重新插过内存，单次干净启动不足以将改善归给任一项。12 月 4 日复位与 12 月 5 日 PFN 损坏是否同因仍未确认。继续以无外插卡基线观察冷启动，用户决定是否重复同配置启动。若基线仍复发，优先在无卡条件下区分平台供电、内存子系统和 Windows 图形路径。基线可重复后再考虑单独验证显卡或 FPGA。
+
 - [Microsoft 0x4E 参数说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4e--pfn-list-corrupt)
 - [Microsoft WHEA 严重性枚举](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/ne-ntddk-_whea_error_severity)
